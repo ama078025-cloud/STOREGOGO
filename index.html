@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STORE GOGO | منصة دعم القنوات</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Cropper.js -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Cairo', 'sans-serif'] },
+                    colors: { brand: { 50: '#f0fdf4', 100: '#dcfce7', 500: '#10b981', 600: '#059669' }, dark: '#0f172a', surface: '#ffffff' },
+                    boxShadow: { 'card': '0 4px 24px -4px rgba(0, 0, 0, 0.04)', 'float': '0 10px 30px -10px rgba(16, 185, 129, 0.2)' }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; color: #334155; transition: background-color 0.3s ease, color 0.3s ease; }
+        .locked-section { opacity: 0.3; pointer-events: none; filter: grayscale(100%); transition: all 0.5s ease; }
+        .unlocked-section { opacity: 1; pointer-events: auto; filter: grayscale(0%); }
+        .custom-toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(100px); opacity: 0; transition: all 0.5s ease; z-index: 9999; }
+        .custom-toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .nav-tab { transition: all 0.3s ease; }
+        .nav-tab.active { background-color: #25D366; color: white; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.2); }
+        .nav-tab.inactive { background-color: transparent; color: #64748b; }
+        .nav-tab.inactive:hover { background-color: #f1f5f9; color: #0f172a; }
+        input[type="file"] { display: none; }
+        .upload-area { border: 2px dashed #e2e8f0; cursor: pointer; transition: all 0.3s; }
+        .upload-area:hover { border-color: #10b981; background-color: #f0fdf4; }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%; background: #10b981; cursor: pointer; margin-top: -7px; border: 2px solid white; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.4); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: #e2e8f0; border-radius: 4px; }
+        .whatsapp-chat-row { border-bottom: 1px solid #f1f5f9; }
+        .whatsapp-chat-row:last-child { border-bottom: none; }
+
+        /* VIP Theme Overrides - Professional */
+        body.vip-theme { background-color: #050505; color: #e5e5e5; background-image: radial-gradient(circle at 50% 0%, #1a1a1a 0%, #050505 70%); }
+        body.vip-theme .bg-white, body.vip-theme .bg-surface { background: linear-gradient(145deg, #111, #0a0a0a); border-color: #333; box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5); }
+        body.vip-theme .text-dark, body.vip-theme .text-slate-800, body.vip-theme .text-slate-900 { color: #fff; }
+        body.vip-theme .text-slate-500, body.vip-theme .text-slate-600, body.vip-theme .text-slate-400 { color: #aaa; }
+        body.vip-theme .bg-slate-50, body.vip-theme .bg-slate-100, body.vip-theme .bg-slate-200 { background-color: #1a1a1a; border-color: #333; }
+        body.vip-theme .border-slate-100, body.vip-theme .border-slate-200 { border-color: #333; }
+        body.vip-theme header { background: rgba(5, 5, 5, 0.8); border-bottom: 1px solid rgba(255, 215, 0, 0.1); backdrop-filter: blur(12px); }
+        body.vip-theme .bottom-bar { background: rgba(5, 5, 5, 0.9); border-top: 1px solid rgba(255, 215, 0, 0.1); }
+        body.vip-theme .whatsapp-chat-row { border-bottom-color: #222; }
+        body.vip-theme .whatsapp-chat-row:hover { background-color: #111; }
+        body.vip-theme .nav-tab.inactive:hover { background-color: #1a1a1a; color: #fff; }
+        body.vip-theme .nav-tab.active { background: linear-gradient(to right, #bf953f, #fcf6ba); color: #000; box-shadow: 0 4px 15px rgba(252, 246, 186, 0.2); border: none; }
+        body.vip-theme .text-brand-500, body.vip-theme .text-brand-600 { color: #fcf6ba; }
+        body.vip-theme .bg-brand-500 { background: linear-gradient(to right, #bf953f, #fcf6ba); color: #000; }
+        body.vip-theme .border-brand-500 { border-color: #bf953f; }
+        body.vip-theme .bg-brand-50 { background-color: rgba(191, 149, 63, 0.1); border-color: rgba(191, 149, 63, 0.2); }
+        body.vip-theme .shadow-float { box-shadow: 0 10px 30px -10px rgba(191, 149, 63, 0.3); }
+        /* VIP Badge */
+        .vip-badge { background: linear-gradient(to right, #bf953f, #fcf6ba); color: #000; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 900; box-shadow: 0 2px 5px rgba(191,149,63,0.3); }
+        
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @keyframes scaleIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .animate-scale-in { animation: scaleIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="antialiased pb-24">
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-slate-900 z-[100] flex items-center justify-center transition-opacity duration-500">
+        <div class="text-center">
+            <div class="w-16 h-16 border-4 border-brand-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <h2 class="text-white font-black text-xl tracking-widest">STORE GOGO</h2>
+        </div>
+    </div>
+
+    <!-- Name Prompt Modal -->
+    <div id="name-prompt-modal" class="fixed inset-0 bg-slate-900/90 backdrop-blur-sm z-[90] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full shadow-2xl text-center">
+            <div class="w-16 h-16 bg-brand-50 rounded-full flex items-center justify-center text-3xl text-brand-500 mx-auto mb-6"><i class="fa-solid fa-user-astronaut"></i></div>
+            <h2 class="text-2xl font-black text-slate-900 mb-2">مرحباً بك!</h2>
+            <p class="text-slate-500 font-bold text-sm mb-6">يرجى إدخال اسمك للمتابعة</p>
+            <input type="text" id="user-name-input" placeholder="اسمك الكريم" class="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl mb-4 text-center font-black outline-none focus:border-brand-500 transition-colors">
+            <button onclick="saveName()" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-black py-4 rounded-xl transition-all shadow-float">حفظ ومتابعة</button>
+        </div>
+    </div>
+
+    <!-- Image Viewer Modal -->
+    <div id="image-viewer" class="fixed inset-0 bg-black/95 z-[100] hidden flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+        <img id="viewer-img" class="max-w-full max-h-full rounded-lg shadow-2xl" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
+        <button class="absolute top-4 right-4 text-white/50 hover:text-white text-3xl"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="custom-toast bg-dark text-white px-6 py-3.5 rounded-full shadow-2xl flex items-center gap-3 font-black text-sm border border-slate-700">
+        <i id="toast-icon" class="fa-solid fa-circle-info text-brand-500 text-lg"></i>
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- Task Details Modal -->
+    <div id="task-details-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-surface rounded-3xl p-6 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto border border-slate-100">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-black text-dark">تفاصيل المهمة</h3>
+                <button onclick="closeTaskDetails()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-rose-100 hover:text-rose-500 flex items-center justify-center transition-colors"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="flex items-center gap-4 mb-6 pb-6 border-b border-slate-100">
+                <div class="w-16 h-16 bg-[#25D366]/10 text-[#25D366] rounded-full flex items-center justify-center text-3xl shadow-sm">
+                    <i class="fa-brands fa-whatsapp"></i>
+                </div>
+                <div>
+                    <h4 id="td-name" class="font-black text-lg text-dark mb-1">...</h4>
+                    <p class="text-xs font-black text-slate-500">آيدي المعلن: <span id="td-owner" class="text-brand-500">...</span></p>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <h5 class="text-sm font-black text-slate-700 mb-2"><i class="fa-solid fa-clipboard-list ml-1 text-brand-500"></i> المطلوب تنفيذه:</h5>
+                <div id="td-desc" class="bg-slate-50 p-4 rounded-xl text-sm font-black text-slate-600 whitespace-pre-wrap border border-slate-100 leading-relaxed">...</div>
+            </div>
+
+            <div class="flex items-center justify-between mb-6 bg-brand-50 p-4 rounded-xl border border-brand-100">
+                <span class="font-black text-brand-700">المكافأة:</span>
+                <span id="td-reward" class="font-black text-brand-600 text-xl">... ❤️</span>
+            </div>
+
+            <div id="execute-btn-container" class="flex gap-3">
+                <!-- Buttons injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Activation Modal -->
+    <div id="activation-modal" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-[100] hidden flex flex-col">
+        <!-- Header -->
+        <div class="flex items-center justify-between p-5 border-b border-white/10">
+            <h3 class="text-xl font-black text-white">تفعيل الحساب</h3>
+            <button onclick="closeActivationModal()" class="w-10 h-10 rounded-full bg-white/10 text-white hover:bg-rose-500/20 hover:text-rose-400 flex items-center justify-center transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        
+        <!-- Content -->
+        <div class="flex-1 overflow-y-auto p-6 flex flex-col items-center justify-center">
+            <div class="w-full max-w-md space-y-8 text-center">
+                <!-- Icon -->
+                <div class="w-24 h-24 mx-auto bg-gradient-to-br from-[#25D366] to-[#128C7E] rounded-3xl flex items-center justify-center text-5xl text-white shadow-2xl shadow-[#25D366]/40 transform -rotate-6">
+                    <i class="fa-brands fa-whatsapp"></i>
+                </div>
+                
+                <!-- Text -->
+                <div class="space-y-3">
+                    <h2 class="text-3xl font-black text-white tracking-tight">خطوة واحدة للبدء</h2>
+                    <p class="text-slate-300 font-bold leading-relaxed text-lg">انضم لقناتنا الرسمية على واتساب لتفعيل حسابك وفتح جميع المهام والمميزات فوراً 🚀</p>
+                </div>
+                
+                <!-- Actions -->
+                <div class="space-y-4 pt-4">
+                    <a href="https://whatsapp.com/channel/0029Vb7ge4Q0G0Xb6Qa5dg2t" target="_blank" class="w-full bg-white/10 hover:bg-white/20 text-white border border-white/20 font-black py-4 px-6 rounded-2xl flex items-center justify-center gap-3 shadow-sm transition-all text-lg backdrop-blur-sm">
+                        <i class="fa-brands fa-whatsapp text-2xl text-[#25D366]"></i> انضمام للقناة
+                    </a>
+                    <button onclick="closeActivationModal(); openProofModal('main', 'main', 50, null)" class="w-full bg-gradient-to-r from-[#25D366] to-[#128C7E] hover:from-[#20bd5a] hover:to-[#0e7165] text-white font-black py-4 px-6 rounded-2xl flex items-center justify-center gap-3 shadow-xl shadow-[#25D366]/30 transition-all text-lg transform hover:scale-[1.02]">
+                        <i class="fa-solid fa-camera text-xl"></i> إرسال الإثبات
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Proof Modal -->
+    <div id="proof-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-surface rounded-3xl p-6 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto border border-slate-100">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-black text-dark">إثبات التنفيذ</h3>
+                <button onclick="closeProofModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-rose-100 hover:text-rose-500 flex items-center justify-center transition-colors"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div id="proof-warning-msg" class="bg-rose-50 p-4 rounded-2xl border border-rose-100 mb-6 flex items-start gap-3">
+                <i class="fa-solid fa-circle-exclamation text-rose-500 mt-0.5"></i>
+                <p class="text-[11px] text-rose-600 font-black leading-relaxed">تنبيه: سيتم مراجعة الإثبات من قبل صاحب المهمة. في حال كان الإثبات غير صحيح، سيتم خصم النقاط من رصيدك وحظر حسابك.</p>
+            </div>
+            
+            <label id="upload-container" class="upload-area flex flex-col items-center justify-center w-full h-48 rounded-2xl bg-slate-50 mb-6 relative">
+                <div class="flex flex-col items-center">
+                    <div class="w-12 h-12 bg-white rounded-full shadow-sm flex items-center justify-center mb-3 text-brand-500"><i class="fa-solid fa-cloud-arrow-up text-xl"></i></div>
+                    <span class="text-sm font-black text-slate-600">اختر صورة الإثبات</span>
+                </div>
+                <input type="file" id="proof-image" accept="image/*" onchange="handleImageSelect(event)">
+            </label>
+
+            <div id="cropper-container" class="hidden w-full h-64 mb-6 bg-slate-100 rounded-2xl overflow-hidden relative">
+                <img id="cropper-image" class="max-w-full h-full">
+                <div class="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/50 text-white text-[10px] px-3 py-1 rounded-full backdrop-blur-md">يمكنك تحريك وتكبير الصورة</div>
+            </div>
+
+            <button id="btn-submit-proof" onclick="submitProof()" disabled class="w-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-black py-3.5 rounded-xl disabled:bg-slate-200 disabled:text-slate-400 transition-all shadow-float flex items-center justify-center gap-2"><i class="fa-solid fa-paper-plane"></i> إرسال الإثبات</button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-surface/90 backdrop-blur-lg border-b border-slate-100 sticky top-0 z-40 transition-colors">
+        <div class="max-w-6xl mx-auto px-5 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-tr from-brand-500 to-teal-400 rounded-xl flex items-center justify-center shadow-float"><i class="fa-solid fa-store text-white text-lg"></i></div>
+                <h1 class="text-2xl font-black text-dark tracking-tight">STORE GOGO</h1>
+            </div>
+            <div class="flex items-center gap-3">
+                <!-- User ID -->
+                <div class="hidden sm:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+                    <i class="fa-solid fa-id-card text-brand-500"></i>
+                    <span id="user-id-display" class="font-mono font-bold text-slate-700 text-sm"></span>
+                    <button onclick="copyId()" class="text-slate-400 hover:text-brand-500 transition-colors"><i class="fa-regular fa-copy"></i></button>
+                </div>
+                <!-- VIP Button -->
+                <a href="https://wa.me/201155039283" target="_blank" class="hidden sm:flex items-center gap-2 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-900 font-black px-4 py-2 rounded-xl shadow-lg shadow-amber-500/30 transition-all text-sm">
+                    <i class="fa-solid fa-crown"></i> شحن / VIP
+                </a>
+                <!-- Profile Button -->
+                <button onclick="openProfileModal()" class="flex items-center justify-center w-10 h-10 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl shadow-sm transition-colors text-slate-700">
+                    <i class="fa-solid fa-user text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-4 space-y-5">
+        <!-- Mandatory Section - Very Compact -->
+        <section id="mandatory-section" onclick="openActivationModal()" class="relative overflow-hidden bg-gradient-to-r from-slate-900 to-slate-800 rounded-xl p-3 shadow-sm border border-slate-700 transition-all duration-300 flex items-center justify-between cursor-pointer hover:bg-slate-800">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-[#25D366] to-[#128C7E] rounded-lg flex items-center justify-center text-xl text-white shadow-sm">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-base font-black text-white">تفعيل الحساب</h2>
+                        <span class="bg-rose-500/20 text-rose-400 text-[9px] font-black px-2 py-0.5 rounded-full animate-pulse">مطلوب</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 font-bold mt-0.5">اضغط هنا للتفعيل وفتح المهام</p>
+                </div>
+            </div>
+            <i class="fa-solid fa-chevron-left text-slate-400 text-sm ml-2"></i>
+        </section>
+
+        <!-- Locked Content -->
+        <div id="locked-content" class="locked-section space-y-5">
+            <div class="flex bg-white p-1.5 rounded-2xl w-full max-w-2xl mx-auto shadow-sm border border-slate-100 mb-4 overflow-x-auto hide-scrollbar">
+                <button onclick="switchTab('tasks')" id="tab-tasks" class="nav-tab active flex-1 min-w-[80px] py-2.5 rounded-xl text-sm font-black flex items-center justify-center gap-2"><i class="fa-brands fa-whatsapp text-lg"></i> المهام</button>
+                <button onclick="switchTab('explore')" id="tab-explore" class="nav-tab inactive flex-1 min-w-[80px] py-2.5 rounded-xl text-sm font-black flex items-center justify-center gap-2"><i class="fa-solid fa-plus"></i> إنشاء</button>
+                <button onclick="switchTab('my-requests')" id="tab-my-requests" class="nav-tab inactive flex-1 min-w-[80px] py-2.5 rounded-xl text-sm font-black flex items-center justify-center gap-2"><i class="fa-solid fa-layer-group"></i> حملاتي</button>
+                <button onclick="switchTab('earn')" id="tab-earn" class="nav-tab inactive flex-1 min-w-[80px] py-2.5 rounded-xl text-sm font-black flex items-center justify-center gap-2"><i class="fa-solid fa-gift"></i> ربح</button>
+                <button onclick="switchTab('charge')" id="tab-charge" class="nav-tab inactive flex-1 min-w-[80px] py-2.5 rounded-xl text-sm font-black flex items-center justify-center gap-2"><i class="fa-solid fa-bolt"></i> شحن</button>
+            </div>
+
+            <!-- Tasks View (WhatsApp Style) -->
+            <div id="view-tasks" class="space-y-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-8 h-8 bg-[#25D366]/10 text-[#25D366] rounded-lg flex items-center justify-center"><i class="fa-brands fa-whatsapp text-lg"></i></div>
+                    <h3 class="text-xl font-black text-dark">المهام المتاحة</h3>
+                </div>
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div id="channels-grid" class="flex flex-col"></div>
+                </div>
+            </div>
+
+            <!-- Explore / Create Campaign View -->
+            <div id="view-explore" class="hidden space-y-8">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2">
+                        <section class="bg-surface rounded-3xl p-6 md:p-8 shadow-card border border-slate-100">
+                            <div class="flex items-center gap-3 mb-6">
+                                <div class="w-10 h-10 bg-brand-50 text-brand-500 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-bullhorn"></i></div>
+                                <h3 class="text-xl font-black text-dark">إنشاء حملة</h3>
+                            </div>
+                            <form onsubmit="handleAddChannel(event)" class="space-y-6">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                    <div>
+                                        <label class="block text-xs font-black text-slate-400 mb-2 uppercase">اسم القناة / المهمة</label>
+                                        <input type="text" id="input-name" required class="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 outline-none font-black text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-black text-slate-400 mb-2 uppercase">رابط المهمة</label>
+                                        <input type="url" id="input-link" required dir="ltr" class="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 outline-none font-black text-sm text-left">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-black text-slate-400 mb-2 uppercase">المطلوب تنفيذه</label>
+                                    <textarea id="input-desc" required rows="3" class="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 outline-none font-black text-sm resize-none"></textarea>
+                                </div>
+                                <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                                    <div class="mb-6">
+                                        <div class="flex justify-between items-end mb-3"><label class="text-xs font-black text-slate-500">الاستثمار الإجمالي</label><span id="total-investment-display" class="font-black text-rose-500 text-base">100 ❤️</span></div>
+                                        <input type="range" id="total-investment-slider" min="100" max="1000" step="10" value="100" oninput="calculateCampaign()">
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between items-end mb-3"><label class="text-xs font-black text-slate-500">مكافأة المتابع</label><span id="reward-per-follower-display" class="font-black text-brand-500 text-base">10 ❤️</span></div>
+                                        <input type="range" id="reward-slider" min="1" max="50" value="10" oninput="calculateCampaign()">
+                                    </div>
+                                    <div class="mt-6 pt-4 border-t border-slate-200 flex justify-between items-center"><span class="text-xs font-black text-slate-500">الهدف المتوقع</span><span class="font-black text-dark text-lg"><span id="target-followers-display" class="text-brand-500">10</span> تنفيذ</span></div>
+                                </div>
+                                <button type="submit" id="btn-submit-channel" class="w-full bg-dark hover:bg-slate-800 text-white font-black py-4 rounded-xl flex items-center justify-center gap-2 shadow-lg transition-all"><i class="fa-solid fa-rocket text-brand-400"></i> إطلاق الحملة</button>
+                            </form>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- My Campaigns View -->
+            <div id="view-my-requests" class="hidden space-y-6">
+                <section class="bg-surface rounded-3xl p-6 md:p-8 shadow-card border border-slate-100">
+                    <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+                        <div class="w-10 h-10 bg-blue-50 text-blue-500 rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-layer-group"></i></div>
+                        <div>
+                            <h3 class="text-xl font-black text-dark">إدارة حملاتي</h3>
+                            <p class="text-xs text-slate-500 font-black mt-1">راجع طلبات التنفيذ ووافق عليها</p>
+                        </div>
+                    </div>
+                    <div id="my-campaigns-container" class="space-y-5"></div>
+                </section>
+            </div>
+
+            <!-- Earn View -->
+            <div id="view-earn" class="hidden space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Daily Login -->
+                    <section class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 text-center">
+                        <div class="w-16 h-16 bg-amber-50 rounded-full flex items-center justify-center text-3xl text-amber-500 mx-auto mb-4"><i class="fa-solid fa-calendar-check"></i></div>
+                        <h3 class="font-black text-xl text-slate-800 mb-2">تسجيل الدخول اليومي</h3>
+                        <p class="text-slate-500 text-sm font-bold mb-6">احصل على <span class="text-amber-500 font-black">15 نقطة</span> مكافأة يومية عند دخولك للمنصة</p>
+                        <button id="btn-daily-login" onclick="claimDaily()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-black py-3.5 rounded-xl shadow-float transition-all">استلام المكافأة</button>
+                        <div id="daily-timer" class="mt-3 hidden">
+                            <div class="inline-flex items-center gap-2 bg-slate-100 px-4 py-2 rounded-xl border border-slate-200">
+                                <i class="fa-regular fa-clock text-slate-400"></i>
+                                <span id="daily-time-left" class="text-slate-700 font-black font-mono text-lg tracking-wider"></span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Verification Bonus -->
+                    <section class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-3xl p-6 shadow-sm border border-blue-200 text-center relative overflow-hidden">
+                        <div class="absolute -right-10 -top-10 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl"></div>
+                        <div class="relative z-10">
+                            <div class="w-16 h-16 bg-blue-500 text-white rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-lg shadow-blue-500/30"><i class="fa-solid fa-circle-check"></i></div>
+                            <h3 class="font-black text-xl text-blue-900 mb-2">مكافأة التوثيق</h3>
+                            <p class="text-blue-700 text-sm font-bold mb-6">وثق حسابك الآن واحصل على <span class="text-blue-600 font-black bg-white px-2 py-0.5 rounded-md shadow-sm">500 نقطة</span> هدية فورية!</p>
+                            <button onclick="switchTab('charge')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-3.5 rounded-xl shadow-lg shadow-blue-500/30 text-sm transition-all">اطلب التوثيق الآن</button>
+                        </div>
+                    </section>
+
+                    <!-- Invite Code -->
+                    <section class="bg-dark rounded-3xl p-6 shadow-card text-white relative overflow-hidden text-center md:col-span-2">
+                        <div class="absolute -right-10 -top-10 w-32 h-32 bg-brand-500/20 rounded-full blur-2xl"></div>
+                        <div class="relative z-10">
+                            <div class="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center text-3xl text-brand-400 mx-auto mb-4"><i class="fa-solid fa-ticket"></i></div>
+                            <h3 class="font-black text-xl mb-2">كود الدعوة</h3>
+                            <p class="text-slate-400 text-sm font-bold mb-6">أدخل الكود للحصول على رصيد مجاني</p>
+                            <input type="text" id="invite-code-input" placeholder="الكود" class="w-full p-3.5 rounded-xl bg-white/5 border border-white/10 text-center font-black outline-none focus:border-brand-500 mb-3 text-sm">
+                            <button onclick="redeemInviteCode()" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-black py-3.5 rounded-xl shadow-float text-sm transition-all">تأكيد الكود</button>
+                        </div>
+                    </section>
+
+                    <!-- Wheel of Fortune -->
+                    <section class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 text-center md:col-span-2 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 rounded-bl-full -z-10"></div>
+                        <div class="absolute bottom-0 left-0 w-24 h-24 bg-amber-500/5 rounded-tr-full -z-10"></div>
+                        
+                        <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-2xl flex items-center justify-center text-3xl text-white mx-auto mb-4 shadow-lg shadow-purple-500/30 transform rotate-3"><i class="fa-solid fa-dharmachakra"></i></div>
+                        <h3 class="font-black text-2xl text-slate-800 mb-2">عجلة الحظ اليومية</h3>
+                        <p class="text-slate-500 text-sm font-bold mb-8">جرب حظك واربح حتى <span class="text-purple-600 font-black">100 نقطة</span></p>
+                        
+                        <div class="relative w-72 h-72 mx-auto mb-8">
+                            <!-- Outer glow -->
+                            <div class="absolute inset-0 bg-purple-500/20 rounded-full blur-xl animate-pulse"></div>
+                            
+                            <!-- Simple CSS Wheel -->
+                            <div id="wheel" class="w-full h-full rounded-full border-8 border-slate-800 relative overflow-hidden transition-transform duration-[4000ms] cubic-bezier(0.175, 0.885, 0.32, 1.275) shadow-2xl bg-white" style="background: conic-gradient(#8b5cf6 0 60deg, #f59e0b 60deg 120deg, #10b981 120deg 180deg, #3b82f6 180deg 240deg, #ec4899 240deg 300deg, #64748b 300deg 360deg);">
+                                <!-- Segments text -->
+                                <div class="absolute inset-0 flex items-center justify-center font-black text-white text-2xl drop-shadow-md" style="transform: rotate(30deg) translateY(-90px);">10</div>
+                                <div class="absolute inset-0 flex items-center justify-center font-black text-white text-2xl drop-shadow-md" style="transform: rotate(90deg) translateY(-90px);">5</div>
+                                <div class="absolute inset-0 flex items-center justify-center font-black text-white text-2xl drop-shadow-md" style="transform: rotate(150deg) translateY(-90px);">20</div>
+                                <div class="absolute inset-0 flex items-center justify-center font-black text-white text-2xl drop-shadow-md" style="transform: rotate(210deg) translateY(-90px);">1</div>
+                                <div class="absolute inset-0 flex items-center justify-center font-black text-white text-2xl drop-shadow-md" style="transform: rotate(270deg) translateY(-90px);">100</div>
+                                <div class="absolute inset-0 flex items-center justify-center font-black text-white text-2xl drop-shadow-md" style="transform: rotate(330deg) translateY(-90px);">50</div>
+                                
+                                <!-- Center dot -->
+                                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 bg-slate-800 rounded-full border-4 border-white shadow-inner flex items-center justify-center z-20">
+                                    <div class="w-3 h-3 bg-white rounded-full"></div>
+                                </div>
+                            </div>
+                            <!-- Pointer -->
+                            <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 w-8 h-10 bg-gradient-to-b from-rose-500 to-rose-600 shadow-lg" style="clip-path: polygon(50% 100%, 0 0, 100% 0); z-index: 30;"></div>
+                        </div>
+                        
+                        <button id="btn-spin" onclick="spinWheel()" class="w-full max-w-xs mx-auto bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-black py-4 rounded-2xl shadow-lg shadow-purple-500/30 transition-all text-lg flex items-center justify-center gap-2"><i class="fa-solid fa-rotate"></i> لف العجلة الآن</button>
+                        <div id="wheel-timer" class="mt-4 hidden">
+                            <div class="inline-flex items-center gap-2 bg-slate-100 px-6 py-3 rounded-2xl border border-slate-200 shadow-sm">
+                                <i class="fa-regular fa-clock text-purple-500"></i>
+                                <span id="wheel-time-left" class="text-slate-800 font-black font-mono text-xl tracking-widest"></span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Leaderboard -->
+                    <section class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 md:col-span-2">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="font-black text-xl text-slate-800 flex items-center gap-2"><i class="fa-solid fa-crown text-amber-500"></i> قائمة المتصدرين</h3>
+                            <span class="text-xs font-bold text-slate-500 bg-slate-50 px-3 py-1 rounded-lg border border-slate-200">أعلى 100 مستخدم</span>
+                        </div>
+                        <div class="space-y-3" id="leaderboard-container">
+                            <div class="text-center py-8 text-slate-400 font-bold text-sm"><i class="fa-solid fa-circle-notch fa-spin mb-2 text-2xl"></i><br>جاري تحميل المتصدرين...</div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Charge View -->
+            <div id="view-charge" class="hidden space-y-6">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-black text-slate-800 mb-2">شحن النقاط</h2>
+                    <p class="text-slate-500 font-bold text-sm">اختر الباقة المناسبة لك. <span class="text-amber-500">احصل على VIP مجاناً لمدة شهر مع كل شحنة!</span></p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Package 1 -->
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 relative overflow-hidden group hover:border-brand-500 transition-colors flex flex-col justify-between">
+                        <div>
+                            <div class="absolute top-0 right-0 bg-amber-500 text-white text-[10px] font-black px-3 py-1 rounded-bl-xl">+ VIP شهر</div>
+                            <h3 class="font-black text-2xl text-slate-800 mb-6 mt-2">1,000 <span class="text-sm text-slate-500">نقطة</span></h3>
+                        </div>
+                        <a href="https://wa.me/?text=أريد الاستفسار عن شحن باقة 1000 نقطة. الآيدي الخاص بي: " target="_blank" onclick="this.href += userId" class="block w-full text-center bg-slate-50 hover:bg-brand-50 text-slate-700 hover:text-brand-600 font-black py-3 rounded-xl transition-colors border border-slate-200 hover:border-brand-200 flex items-center justify-center gap-2"><i class="fa-brands fa-whatsapp text-lg"></i> تواصل مع الإدارة</a>
+                    </div>
+                    <!-- Package 2 -->
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 relative overflow-hidden group hover:border-brand-500 transition-colors flex flex-col justify-between">
+                        <div>
+                            <div class="absolute top-0 right-0 bg-amber-500 text-white text-[10px] font-black px-3 py-1 rounded-bl-xl">+ VIP شهر</div>
+                            <h3 class="font-black text-2xl text-slate-800 mb-6 mt-2">2,000 <span class="text-sm text-slate-500">نقطة</span></h3>
+                        </div>
+                        <a href="https://wa.me/?text=أريد الاستفسار عن شحن باقة 2000 نقطة. الآيدي الخاص بي: " target="_blank" onclick="this.href += userId" class="block w-full text-center bg-slate-50 hover:bg-brand-50 text-slate-700 hover:text-brand-600 font-black py-3 rounded-xl transition-colors border border-slate-200 hover:border-brand-200 flex items-center justify-center gap-2"><i class="fa-brands fa-whatsapp text-lg"></i> تواصل مع الإدارة</a>
+                    </div>
+                    <!-- Package 3 -->
+                    <div class="bg-brand-500 rounded-3xl p-6 shadow-float border border-brand-400 relative overflow-hidden transform md:-translate-y-2 flex flex-col justify-between">
+                        <div>
+                            <div class="absolute top-0 right-0 bg-amber-400 text-slate-900 text-[10px] font-black px-3 py-1 rounded-bl-xl">+ VIP شهر</div>
+                            <div class="absolute -right-6 -top-6 text-white/10 text-6xl"><i class="fa-solid fa-bolt"></i></div>
+                            <h3 class="font-black text-2xl text-white mb-6 mt-2 relative z-10">5,000 <span class="text-sm text-white/80">نقطة</span></h3>
+                        </div>
+                        <a href="https://wa.me/?text=أريد الاستفسار عن شحن باقة 5000 نقطة. الآيدي الخاص بي: " target="_blank" onclick="this.href += userId" class="block w-full text-center bg-white text-brand-600 hover:bg-slate-50 font-black py-3 rounded-xl transition-colors shadow-sm relative z-10 flex items-center justify-center gap-2"><i class="fa-brands fa-whatsapp text-lg"></i> تواصل مع الإدارة</a>
+                    </div>
+                    <!-- Package 4 -->
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 relative overflow-hidden group hover:border-brand-500 transition-colors flex flex-col justify-between">
+                        <div>
+                            <div class="absolute top-0 right-0 bg-amber-500 text-white text-[10px] font-black px-3 py-1 rounded-bl-xl">+ VIP شهر</div>
+                            <h3 class="font-black text-2xl text-slate-800 mb-6 mt-2">10,000 <span class="text-sm text-slate-500">نقطة</span></h3>
+                        </div>
+                        <a href="https://wa.me/?text=أريد الاستفسار عن شحن باقة 10000 نقطة. الآيدي الخاص بي: " target="_blank" onclick="this.href += userId" class="block w-full text-center bg-slate-50 hover:bg-brand-50 text-slate-700 hover:text-brand-600 font-black py-3 rounded-xl transition-colors border border-slate-200 hover:border-brand-200 flex items-center justify-center gap-2"><i class="fa-brands fa-whatsapp text-lg"></i> تواصل مع الإدارة</a>
+                    </div>
+                    <!-- Verification Package -->
+                    <div class="bg-gradient-to-br from-blue-500 to-blue-700 rounded-3xl p-6 shadow-lg shadow-blue-500/30 border border-blue-400 relative overflow-hidden sm:col-span-2 lg:col-span-1 flex flex-col justify-between">
+                        <div>
+                            <div class="absolute top-0 right-0 bg-amber-400 text-slate-900 text-[10px] font-black px-3 py-1 rounded-bl-xl">+ VIP شهر</div>
+                            <div class="absolute -left-4 -bottom-4 text-white/10 text-7xl"><i class="fa-solid fa-circle-check"></i></div>
+                            <h3 class="font-black text-xl text-white mb-1 relative z-10 flex items-center gap-2 mt-2"><i class="fa-solid fa-circle-check text-blue-200"></i> توثيق الحساب</h3>
+                            <p class="text-blue-100 text-xs font-bold mb-6 relative z-10">احصل على العلامة الزرقاء بجانب اسمك</p>
+                        </div>
+                        <a href="https://wa.me/?text=أريد الاستفسار عن توثيق الحساب. الآيدي الخاص بي: " target="_blank" onclick="this.href += userId" class="block w-full text-center bg-white text-blue-600 hover:bg-slate-50 font-black py-3 rounded-xl transition-colors shadow-sm relative z-10 flex items-center justify-center gap-2"><i class="fa-brands fa-whatsapp text-lg"></i> تواصل للتوثيق</a>
+                    </div>
+                </div>
+                
+                <div class="mt-8 text-center">
+                    <a href="https://wa.me/" target="_blank" class="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#20bd5a] text-white font-black px-6 py-3 rounded-xl shadow-lg shadow-[#25D366]/30 transition-all">
+                        <i class="fa-brands fa-whatsapp text-xl"></i> تواصل معنا
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Profile Modal -->
+    <div id="profile-modal" class="fixed inset-0 bg-slate-100 z-[100] hidden flex-col overflow-y-auto opacity-0 transition-opacity duration-300">
+        <!-- Header / Cover -->
+        <div class="relative h-48 sm:h-64 bg-gradient-to-br from-brand-500 to-brand-700 w-full shrink-0" id="profile-header-bg">
+            <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+            
+            <!-- Close Button -->
+            <button onclick="closeProfileModal()" class="absolute top-6 right-6 w-10 h-10 bg-black/20 hover:bg-black/30 text-white rounded-full flex items-center justify-center transition-colors backdrop-blur-md z-20">
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- Profile Content -->
+        <div class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-10 pb-12">
+            <!-- Avatar & Basic Info -->
+            <div class="bg-white rounded-3xl shadow-xl p-6 sm:p-8 mb-6 flex flex-col sm:flex-row items-center sm:items-end gap-6 text-center sm:text-right">
+                <div class="w-32 h-32 bg-white rounded-full p-2 shadow-lg shrink-0">
+                    <div class="w-full h-full bg-brand-100 rounded-full flex items-center justify-center text-5xl font-black text-brand-500" id="profile-avatar">
+                        ?
+                    </div>
+                </div>
+                
+                <div class="flex-1 pb-2">
+                    <h2 class="text-3xl font-black text-slate-800 flex items-center justify-center sm:justify-start gap-2 mb-2">
+                        <span id="profile-name">مستخدم</span>
+                        <span id="profile-verified-badge" class="hidden"><i class="fa-solid fa-circle-check text-blue-500 text-xl" title="موثق"></i></span>
+                    </h2>
+                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-3">
+                        <div id="profile-vip-badge" class="hidden">
+                            <span class="bg-gradient-to-r from-[#FFD700] via-[#FDB931] to-[#FFD700] text-black text-xs font-black px-4 py-1.5 rounded-full shadow-[0_0_15px_rgba(253,185,49,0.5)] flex items-center gap-1.5 border border-white/20">
+                                <i class="fa-solid fa-crown animate-bounce"></i> عضو VIP
+                            </span>
+                        </div>
+                        <span class="bg-slate-100 text-slate-600 text-sm font-bold px-4 py-1.5 rounded-full flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-check"></i> حساب نشط
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+                <!-- Points Card -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 flex items-center gap-5 hover:shadow-md transition-shadow">
+                    <div class="w-16 h-16 bg-rose-50 rounded-2xl flex items-center justify-center text-rose-500 text-3xl shrink-0">
+                        <i class="fa-solid fa-heart"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-slate-500 mb-1">رصيد النقاط</p>
+                        <p class="text-3xl font-black text-slate-800"><span id="profile-points">0</span></p>
+                    </div>
+                </div>
+
+                <!-- ID Card -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-100 p-6 flex items-center justify-between hover:shadow-md transition-shadow cursor-pointer group" onclick="copyId()">
+                    <div class="flex items-center gap-5">
+                        <div class="w-16 h-16 bg-brand-50 rounded-2xl flex items-center justify-center text-brand-500 text-3xl shrink-0">
+                            <i class="fa-solid fa-id-card"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-slate-500 mb-1">الآيدي الخاص بك</p>
+                            <p id="profile-id" class="text-xl font-mono font-bold text-slate-800">...</p>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 bg-slate-50 rounded-full flex items-center justify-center text-slate-400 group-hover:text-brand-500 group-hover:bg-brand-50 transition-colors">
+                        <i class="fa-regular fa-copy"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings / Actions -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="p-6 border-b border-slate-100">
+                    <h3 class="text-lg font-black text-slate-800">إعدادات الحساب</h3>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    <a href="https://wa.me/201155039283" target="_blank" class="flex items-center justify-between p-6 hover:bg-slate-50 transition-colors group">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-500 text-xl">
+                                <i class="fa-solid fa-crown"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-800">ترقية الحساب (VIP)</p>
+                                <p class="text-sm text-slate-500">احصل على مميزات إضافية</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-left text-slate-300 group-hover:text-amber-500 transition-colors"></i>
+                    </a>
+                    <a href="https://wa.me/201155039283" target="_blank" class="flex items-center justify-between p-6 hover:bg-slate-50 transition-colors group">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-500 text-xl">
+                                <i class="fa-brands fa-whatsapp"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-800">الدعم الفني</p>
+                                <p class="text-sm text-slate-500">تواصل معنا لحل أي مشكلة</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-left text-slate-300 group-hover:text-emerald-500 transition-colors"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Firebase Config ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBZgyowuaZKPtCS7Zh1_kflX34L6SzGkEc",
+            authDomain: "mhamty-c800f.firebaseapp.com",
+            databaseURL: "https://mhamty-c800f-default-rtdb.firebaseio.com",
+            projectId: "mhamty-c800f",
+            storageBucket: "mhamty-c800f.firebasestorage.app",
+            messagingSenderId: "863897168638",
+            appId: "1:863897168638:web:d3e1fc0cd4e1f0422113af"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // --- User ID ---
+        let userId = localStorage.getItem('iso_uid');
+        if (!userId) {
+            userId = Math.floor(100000000 + Math.random() * 900000000).toString();
+            localStorage.setItem('iso_uid', userId);
+        }
+        document.getElementById('user-id-display').innerText = userId;
+
+        function copyId() {
+            navigator.clipboard.writeText(userId).then(() => {
+                showToast('تم نسخ الـ ID بنجاح', 'success');
+            });
+        }
+
+        // --- State ---
+        let points = 0;
+        let mainStatus = 'none';
+        let isVip = false;
+        let isVerified = false;
+        let userName = '';
+        let channels = [];
+        let proofs = [];
+        let users = [];
+        let currentProofTarget = null;
+        let cropper = null;
+
+        // --- Listeners ---
+        db.ref('users').on('value', snap => {
+            users = [];
+            snap.forEach(child => { users.push({id: child.key, ...child.val()}); });
+            renderLeaderboard();
+        });
+
+        db.ref('users/' + userId).on('value', snap => {
+            const data = snap.val();
+            if(data) {
+                if(data.isBanned) {
+                    document.body.innerHTML = '<div class="min-h-screen flex items-center justify-center bg-slate-50 p-5"><div class="text-center p-10 bg-white rounded-3xl shadow-xl max-w-md w-full border border-rose-100"><i class="fa-solid fa-ban text-6xl text-rose-500 mb-6"></i><h1 class="text-2xl font-black text-slate-900 mb-3">تم حظرك</h1><p class="text-slate-500 font-black">لقد تم حظر حسابك من استخدام المنصة بسبب مخالفة الشروط.</p></div></div>';
+                    return;
+                }
+                points = data.points || 0;
+                mainStatus = data.mainStatus || 'none';
+                isVip = data.isVip || false;
+                isVerified = data.isVerified || false;
+                userName = data.name || '';
+                
+                // Update profile points if modal is open or just in background
+                const profilePointsEl = document.getElementById('profile-points');
+                if (profilePointsEl) {
+                    profilePointsEl.innerText = points;
+                }
+
+                checkMainChannelStatus();
+                setupSliders();
+
+                if(isVip) {
+                    document.body.classList.add('vip-theme');
+                } else {
+                    document.body.classList.remove('vip-theme');
+                }
+
+                if (!userName) {
+                    document.getElementById('name-prompt-modal').classList.remove('hidden');
+                }
+
+                // Hide loading
+                document.getElementById('loading-overlay').classList.add('opacity-0', 'pointer-events-none');
+            } else {
+                // If user doesn't exist in DB, create them immediately
+                db.ref('users/' + userId).set({ points: 0, mainStatus: 'none', isBanned: false, isVip: false, isVerified: false, name: '' });
+            }
+        });
+
+        db.ref('channels').on('value', snap => {
+            channels = [];
+            snap.forEach(child => { channels.push({id: child.key, ...child.val()}); });
+            renderChannels();
+            renderMyCampaigns();
+        });
+
+        db.ref('proofs').on('value', snap => {
+            proofs = [];
+            snap.forEach(child => { proofs.push({id: child.key, ...child.val()}); });
+            renderChannels();
+            renderMyCampaigns();
+        });
+
+        // --- UI Logic ---
+        function formatTime(ms) {
+            const seconds = Math.floor((ms / 1000) % 60);
+            const minutes = Math.floor((ms / (1000 * 60)) % 60);
+            const hours = Math.floor((ms / (1000 * 60 * 60)) % 24);
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function updateTimers() {
+            const now = Date.now();
+            const dayMs = 24 * 60 * 60 * 1000;
+            
+            // Daily Login
+            const lastClaim = localStorage.getItem('lastDailyClaim');
+            const dailyTimerEl = document.getElementById('daily-timer');
+            const dailyTimeLeftEl = document.getElementById('daily-time-left');
+            if (lastClaim) {
+                const timeLeft = dayMs - (now - parseInt(lastClaim));
+                if (timeLeft > 0) {
+                    dailyTimerEl.classList.remove('hidden');
+                    dailyTimeLeftEl.innerText = formatTime(timeLeft);
+                    document.getElementById('btn-daily-login').disabled = true;
+                } else {
+                    dailyTimerEl.classList.add('hidden');
+                    document.getElementById('btn-daily-login').disabled = false;
+                }
+            }
+            
+            // Wheel
+            const lastSpin = localStorage.getItem('lastSpinTime');
+            const wheelTimerEl = document.getElementById('wheel-timer');
+            const wheelTimeLeftEl = document.getElementById('wheel-time-left');
+            if (lastSpin) {
+                const timeLeft = dayMs - (now - parseInt(lastSpin));
+                if (timeLeft > 0) {
+                    wheelTimerEl.classList.remove('hidden');
+                    wheelTimeLeftEl.innerText = formatTime(timeLeft);
+                    document.getElementById('btn-spin').disabled = true;
+                } else {
+                    wheelTimerEl.classList.add('hidden');
+                    document.getElementById('btn-spin').disabled = false;
+                }
+            }
+        }
+
+        function renderLeaderboard() {
+            const container = document.getElementById('leaderboard-container');
+            if (!container) return;
+            
+            const sortedUsers = [...users].sort((a, b) => (b.points || 0) - (a.points || 0)).slice(0, 100);
+            
+            container.innerHTML = sortedUsers.map((u, index) => {
+                const fullName = u.name || 'مستخدم';
+                // Split by space or dot to get the first name and remove literal dots
+                const firstName = fullName.split(/[\s.]/)[0];
+                
+                return `
+                <div class="flex items-center p-4 ${u.isVip ? 'bg-gradient-to-r from-amber-200 to-yellow-100 border-amber-400' : 'bg-slate-50 border-slate-100'} rounded-2xl border hover:border-brand-200 transition-colors shadow-sm gap-4">
+                    <!-- Rank -->
+                    <div class="shrink-0 w-10 h-10 rounded-full ${index === 0 ? 'bg-amber-300 text-amber-900' : index === 1 ? 'bg-slate-200 text-slate-600' : index === 2 ? 'bg-orange-200 text-orange-800' : 'bg-white text-slate-500'} flex items-center justify-center font-black text-sm shadow-sm border border-white">${index + 1}</div>
+                    
+                    <!-- Name & VIP Badge (Side by Side) -->
+                    <div class="flex-1 min-w-0 flex items-center gap-2">
+                        <span class="font-black ${u.isVip ? 'text-black' : 'text-slate-800'} text-sm whitespace-nowrap overflow-hidden">
+                            ${firstName}
+                        </span>
+                        ${u.isVerified ? '<i class="fa-solid fa-circle-check text-blue-600 text-[10px] shrink-0"></i>' : ''}
+                        ${u.isVip ? '<span class="shrink-0 bg-amber-900 text-white text-[9px] font-black px-2 py-0.5 rounded-full whitespace-nowrap shadow-sm">عضو VIP</span>' : ''}
+                    </div>
+
+                    <!-- Points Pill -->
+                    <div class="shrink-0">
+                        <div class="flex items-center gap-1.5 bg-white/80 px-3 py-1.5 rounded-xl border ${u.isVip ? 'border-amber-300 text-amber-900' : 'border-slate-200 text-brand-600'} font-black text-xs shadow-sm">
+                            <span>${u.points || 0}</span>
+                            <i class="fa-solid fa-heart text-[10px] ${u.isVip ? 'text-amber-600' : 'text-brand-500'}"></i>
+                        </div>
+                    </div>
+                </div>
+            `;}).join('');
+        }
+
+        function switchTab(tab) {
+            ['tasks', 'explore', 'my-requests', 'earn', 'charge'].forEach(t => {
+                document.getElementById('tab-' + t).className = tab === t ? 'nav-tab active flex-1 min-w-[80px] py-2.5 rounded-xl text-sm font-black flex items-center justify-center gap-2' : 'nav-tab inactive flex-1 min-w-[80px] py-2.5 rounded-xl text-sm font-black flex items-center justify-center gap-2';
+                document.getElementById('view-' + t).style.display = tab === t ? 'block' : 'none';
+            });
+        }
+
+        function saveName() {
+            const nameInput = document.getElementById('user-name-input').value.trim();
+            if (nameInput.length < 2) {
+                showToast('الاسم قصير جداً', 'error');
+                return;
+            }
+            db.ref('users/' + userId).update({ name: nameInput }).then(() => {
+                document.getElementById('name-prompt-modal').classList.add('hidden');
+                showToast('تم حفظ الاسم بنجاح', 'success');
+            });
+        }
+
+        function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('upload-container').classList.add('hidden');
+                    document.getElementById('cropper-container').classList.remove('hidden');
+                    const image = document.getElementById('cropper-image');
+                    image.src = e.target.result;
+                    
+                    if(cropper) cropper.destroy();
+                    cropper = new Cropper(image, {
+                        viewMode: 1,
+                        dragMode: 'move',
+                        autoCropArea: 1,
+                        restore: false,
+                        guides: false,
+                        center: false,
+                        highlight: false,
+                        cropBoxMovable: false,
+                        cropBoxResizable: false,
+                        toggleDragModeOnDblclick: false,
+                    });
+                    
+                    document.getElementById('btn-submit-proof').disabled = false;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function openTaskDetails(channelId) {
+            const ch = channels.find(c => c.id === channelId);
+            if(!ch) return;
+
+            document.getElementById('td-name').innerText = ch.name;
+            document.getElementById('td-owner').innerText = ch.ownerId;
+            document.getElementById('td-desc').innerText = ch.description || 'لا يوجد وصف';
+            document.getElementById('td-reward').innerText = ch.reward;
+
+            const btnContainer = document.getElementById('execute-btn-container');
+            btnContainer.innerHTML = `
+                <a href="${ch.link}" target="_blank" class="flex-1 bg-white border-2 border-[#25D366] text-[#25D366] hover:bg-brand-50 font-black py-3.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> تنفيذ
+                </a>
+                <button onclick="closeTaskDetails(); openProofModal('normal', '${ch.id}', ${ch.reward}, null)" class="flex-1 bg-[#25D366] hover:bg-[#20bd5a] text-white font-black py-3.5 rounded-xl transition-all shadow-float flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-solid fa-upload"></i> إثبات
+                </button>
+            `;
+
+            document.getElementById('task-details-modal').classList.remove('hidden');
+        }
+
+        function closeTaskDetails() {
+            document.getElementById('task-details-modal').classList.add('hidden');
+        }
+
+        function openActivationModal() {
+            document.getElementById('activation-modal').classList.remove('hidden');
+        }
+
+        function closeActivationModal() {
+            document.getElementById('activation-modal').classList.add('hidden');
+        }
+
+        function openProfileModal() {
+            const modal = document.getElementById('profile-modal');
+            const content = modal.querySelector('div');
+            
+            // Populate data
+            const displayName = (userName || 'مستخدم').split(/[\s.]/)[0];
+            document.getElementById('profile-name').innerText = displayName;
+            document.getElementById('profile-avatar').innerText = displayName.charAt(0).toUpperCase();
+            document.getElementById('profile-id').innerText = userId;
+            document.getElementById('profile-points').innerText = points;
+            
+            if (isVerified) {
+                document.getElementById('profile-verified-badge').classList.remove('hidden');
+            } else {
+                document.getElementById('profile-verified-badge').classList.add('hidden');
+            }
+
+            const headerBg = document.getElementById('profile-header-bg');
+            const avatar = document.getElementById('profile-avatar');
+            if (isVip) {
+                document.getElementById('profile-vip-badge').classList.remove('hidden');
+                headerBg.className = 'bg-gradient-to-br from-amber-500 to-amber-600 p-8 text-center relative overflow-hidden';
+                avatar.className = 'w-24 h-24 bg-white rounded-full mx-auto mb-4 flex items-center justify-center text-4xl font-black text-amber-500 shadow-lg relative z-10';
+            } else {
+                document.getElementById('profile-vip-badge').classList.add('hidden');
+                headerBg.className = 'bg-gradient-to-br from-brand-500 to-brand-600 p-8 text-center relative overflow-hidden';
+                avatar.className = 'w-24 h-24 bg-white rounded-full mx-auto mb-4 flex items-center justify-center text-4xl font-black text-brand-500 shadow-lg relative z-10';
+            }
+
+            modal.classList.remove('hidden');
+            // Trigger reflow
+            void modal.offsetWidth;
+            modal.classList.remove('opacity-0');
+            content.classList.remove('scale-95');
+        }
+
+        function closeProfileModal() {
+            const modal = document.getElementById('profile-modal');
+            const content = modal.querySelector('div');
+            
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function openProofModal(type, channelId, reward, link) {
+            if (link) window.open(link, '_blank');
+            currentProofTarget = { type, channelId, reward };
+            
+            // Hide warning message for activation proofs
+            const warningMsg = document.getElementById('proof-warning-msg');
+            if (type === 'activation' || type === 'main') {
+                if (warningMsg) warningMsg.classList.add('hidden');
+            } else {
+                if (warningMsg) warningMsg.classList.remove('hidden');
+            }
+            
+            document.getElementById('proof-modal').classList.remove('hidden');
+            document.getElementById('proof-image').value = '';
+            document.getElementById('upload-container').classList.remove('hidden');
+            document.getElementById('cropper-container').classList.add('hidden');
+            if(cropper) { cropper.destroy(); cropper = null; }
+            document.getElementById('btn-submit-proof').disabled = true;
+        }
+
+        function closeProofModal() { 
+            document.getElementById('proof-modal').classList.add('hidden'); 
+            if(cropper) { cropper.destroy(); cropper = null; }
+            document.getElementById('btn-submit-proof').disabled = true;
+        }
+
+        function submitProof() {
+            const btn = document.getElementById('btn-submit-proof');
+            
+            if (!cropper) {
+                showToast('يرجى اختيار صورة أولاً', 'error');
+                return;
+            }
+            if (!currentProofTarget) {
+                showToast('حدث خطأ في المهمة، أعد المحاولة', 'error');
+                return;
+            }
+            if (!userId) {
+                showToast('خطأ في معرف المستخدم، يرجى تحديث الصفحة', 'error');
+                return;
+            }
+
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> جاري الإرسال';
+            btn.disabled = true;
+
+            try {
+                const canvas = cropper.getCroppedCanvas({ 
+                    maxWidth: 500, 
+                    maxHeight: 500,
+                    imageSmoothingEnabled: true,
+                    imageSmoothingQuality: 'high'
+                });
+                
+                if (!canvas) {
+                    throw new Error("Canvas generation failed");
+                }
+                
+                const base64Image = canvas.toDataURL('image/jpeg', 0.5);
+
+                if (currentProofTarget.type === 'main') {
+                    db.ref('users/' + userId).update({ 
+                        mainStatus: 'pending', 
+                        mainProof: base64Image,
+                        lastUpdate: firebase.database.ServerValue.TIMESTAMP
+                    }).then(() => {
+                        closeProofModal();
+                        showToast('تم إرسال الإثبات للإدارة بنجاح', 'success');
+                        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> إرسال الإثبات';
+                        btn.disabled = false;
+                    }).catch(err => {
+                        console.error(err);
+                        showToast('فشل الإرسال، تأكد من اتصالك بالإنترنت', 'error');
+                        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> إرسال الإثبات';
+                        btn.disabled = false;
+                    });
+                } else {
+                    const proofData = {
+                        channelId: currentProofTarget.channelId,
+                        followerId: userId,
+                        image: base64Image,
+                        reward: currentProofTarget.reward,
+                        status: 'pending',
+                        timestamp: firebase.database.ServerValue.TIMESTAMP
+                    };
+
+                    db.ref('proofs').push(proofData).then(() => {
+                        // Add points immediately
+                        db.ref('users/' + userId + '/points').set(firebase.database.ServerValue.increment(currentProofTarget.reward));
+                        
+                        closeProofModal();
+                        showToast('تم الإرسال وحصلت على النقاط مؤقتاً', 'success');
+                        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> إرسال الإثبات';
+                        btn.disabled = false;
+                    }).catch(err => {
+                        console.error(err);
+                        showToast('فشل الإرسال، حاول مرة أخرى', 'error');
+                        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> إرسال الإثبات';
+                        btn.disabled = false;
+                    });
+                }
+            } catch (error) {
+                console.error(error);
+                showToast('خطأ في معالجة الصورة، جرب صورة أخرى', 'error');
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> إرسال الإثبات';
+                btn.disabled = false;
+            }
+        }
+
+        function checkMainChannelStatus() {
+            const section = document.getElementById('mandatory-section');
+            const lockedContent = document.getElementById('locked-content');
+            
+            if (mainStatus === 'pending') {
+                section.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-amber-500 to-amber-600 rounded-lg flex items-center justify-center text-xl text-white shadow-sm">
+                            <i class="fa-solid fa-clock"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-base font-black text-white">تفعيل الحساب</h2>
+                                <span class="bg-amber-500/20 text-amber-400 text-[9px] font-black px-2 py-0.5 rounded-full animate-pulse">قيد المراجعة</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 font-bold mt-0.5">جاري مراجعة طلبك للتفعيل</p>
+                        </div>
+                    </div>
+                `;
+                section.onclick = null;
+                section.classList.remove('cursor-pointer', 'hover:bg-slate-800');
+            } else if (mainStatus === 'approved') {
+                section.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-[#25D366] rounded-lg flex items-center justify-center text-xl text-white shadow-sm">
+                            <i class="fa-brands fa-whatsapp"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-base font-black text-white">تفعيل الحساب</h2>
+                                <span class="text-[#25D366] text-xs font-black">مفعل</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 font-bold mt-0.5">حسابك مفعل وجاهز للاستخدام</p>
+                        </div>
+                    </div>
+                `;
+                section.onclick = null;
+                section.classList.remove('cursor-pointer', 'hover:bg-slate-800');
+                lockedContent.classList.remove('locked-section');
+                lockedContent.classList.add('unlocked-section');
+            } else {
+                // none or rejected
+                section.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-[#25D366] to-[#128C7E] rounded-lg flex items-center justify-center text-xl text-white shadow-sm">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-base font-black text-white">تفعيل الحساب</h2>
+                                <span class="bg-rose-500/20 text-rose-400 text-[9px] font-black px-2 py-0.5 rounded-full animate-pulse">مطلوب</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 font-bold mt-0.5">اضغط هنا للتفعيل وفتح المهام</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-left text-slate-400 text-sm ml-2"></i>
+                `;
+                section.onclick = openActivationModal;
+                section.classList.add('cursor-pointer', 'hover:bg-slate-800');
+                lockedContent.classList.add('locked-section');
+                lockedContent.classList.remove('unlocked-section');
+            }
+        }
+
+        function setupSliders() {
+            const totalSlider = document.getElementById('total-investment-slider');
+            totalSlider.max = Math.max(100, points);
+            if(points < 100) totalSlider.value = 100;
+        }
+
+        function calculateCampaign() {
+            const totalInvestment = parseInt(document.getElementById('total-investment-slider').value);
+            const rewardPerFollower = parseInt(document.getElementById('reward-slider').value);
+            if (totalInvestment > points && points >= 100) document.getElementById('total-investment-slider').value = points;
+            const actualInvestment = parseInt(document.getElementById('total-investment-slider').value);
+            document.getElementById('total-investment-display').innerText = `${actualInvestment} ❤️`;
+            document.getElementById('reward-per-follower-display').innerText = `${rewardPerFollower} ❤️`;
+            document.getElementById('target-followers-display').innerText = Math.floor(actualInvestment / rewardPerFollower);
+        }
+
+        function handleAddChannel(e) {
+            e.preventDefault();
+            const totalInvestment = parseInt(document.getElementById('total-investment-slider').value);
+            if (points < 100 || points < totalInvestment) { showToast(`رصيد غير كافٍ`, 'error'); return; }
+
+            const name = document.getElementById('input-name').value;
+            const link = document.getElementById('input-link').value;
+            const description = document.getElementById('input-desc').value;
+            const reward = parseInt(document.getElementById('reward-slider').value);
+            const targetFollowers = Math.floor(totalInvestment / reward);
+
+            const btn = document.getElementById('btn-submit-channel');
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> جاري الإطلاق';
+            btn.disabled = true;
+
+            db.ref('users/' + userId + '/points').set(points - totalInvestment).then(() => {
+                db.ref('channels').push({ ownerId: userId, ownerName: userName, ownerVerified: isVerified, name, link, description, reward, targetFollowers, currentFollowers: 0 }).then(() => {
+                    document.getElementById('input-name').value = '';
+                    document.getElementById('input-link').value = '';
+                    document.getElementById('input-desc').value = '';
+                    btn.innerHTML = '<i class="fa-solid fa-rocket text-brand-400"></i> إطلاق الحملة';
+                    btn.disabled = false;
+                    showToast('تم إطلاق الحملة بنجاح', 'success');
+                });
+            });
+        }
+
+        function renderChannels() {
+            const grid = document.getElementById('channels-grid');
+            grid.innerHTML = '';
+            const activeChannels = channels.filter(ch => ch.currentFollowers < ch.targetFollowers);
+
+            if(activeChannels.length === 0) {
+                grid.innerHTML = `<div class="p-10 text-center flex flex-col items-center justify-center"><div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4"><i class="fa-brands fa-whatsapp text-3xl text-slate-300"></i></div><h4 class="text-lg font-black text-slate-700 mb-1">لا توجد مهام حالياً</h4><p class="text-sm text-slate-500 font-black">عد لاحقاً لاكتشاف مهام جديدة!</p></div>`;
+                return;
+            }
+
+            activeChannels.forEach(ch => {
+                const myProof = proofs.find(p => p.channelId === ch.id && p.followerId === userId);
+                let statusIcon = '';
+                let messageText = '';
+                let rewardBadge = '';
+                let onClickAttr = '';
+                let opacityClass = '';
+
+                if (ch.ownerId === userId) {
+                    statusIcon = `<i class="fa-solid fa-lock text-slate-400"></i>`;
+                    messageText = 'هذه حملتك الخاصة';
+                    opacityClass = 'opacity-60 grayscale-[50%]';
+                } else if (myProof) {
+                    if (myProof.status === 'pending') {
+                        statusIcon = `<i class="fa-regular fa-clock text-slate-400"></i>`;
+                        messageText = 'قيد المراجعة';
+                    } else if (myProof.status === 'approved') {
+                        statusIcon = `<i class="fa-solid fa-check-double text-blue-500"></i>`;
+                        messageText = 'مكتملة';
+                    }
+                } else {
+                    statusIcon = `<i class="fa-solid fa-camera text-[#25D366]"></i>`;
+                    messageText = 'اضغط هنا لعرض تفاصيل المهمة...';
+                    rewardBadge = `<div class="bg-[#25D366] text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm shadow-[#25D366]/30">+${ch.reward} ❤️</div>`;
+                    onClickAttr = `onclick="openTaskDetails('${ch.id}')"`;
+                }
+
+                const progress = Math.round((ch.currentFollowers / ch.targetFollowers) * 100);
+                
+                // Fetch owner info (we don't have it directly in channels, but for simplicity we'll just show ID if we don't have name cached)
+                // To make it perfect, we'd need to load users. For now, we'll just use ID.
+                
+                grid.innerHTML += `
+                    <div ${onClickAttr} class="whatsapp-chat-row p-4 flex items-center gap-4 hover:bg-slate-50 transition-colors ${onClickAttr ? 'cursor-pointer' : 'cursor-default'} ${opacityClass}">
+                        <div class="w-12 h-12 rounded-full bg-[#25D366]/10 text-[#25D366] flex items-center justify-center flex-shrink-0 text-2xl border border-[#25D366]/20">
+                            <i class="fa-brands fa-whatsapp"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-baseline mb-1">
+                                <h4 class="font-black text-slate-900 text-sm truncate pr-1">${ch.name} <span class="text-[10px] text-slate-500 font-normal mr-1">بواسطة ${ch.ownerName || 'مستخدم'} ${ch.ownerVerified ? '<i class="fa-solid fa-circle-check text-blue-500"></i>' : ''}</span></h4>
+                                <span class="text-[10px] text-slate-400 whitespace-nowrap font-black">${progress}% مكتمل</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <p class="text-xs text-slate-500 truncate flex items-center gap-1.5 font-black">
+                                    ${statusIcon} ${messageText}
+                                </p>
+                                <div class="flex-shrink-0 mr-2">
+                                    ${rewardBadge}
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function renderMyCampaigns() {
+            const container = document.getElementById('my-campaigns-container');
+            container.innerHTML = '';
+            const myChannels = channels.filter(ch => ch.ownerId === userId);
+
+            if(myChannels.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-200"><div class="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm text-slate-300 text-xl"><i class="fa-solid fa-folder-open"></i></div><p class="text-slate-400 text-sm font-black">لم تقم بإنشاء أي حملة بعد</p></div>`;
+                return;
+            }
+
+            myChannels.forEach(ch => {
+                const channelProofs = proofs.filter(p => p.channelId === ch.id && p.status === 'pending');
+                const progress = (ch.currentFollowers / ch.targetFollowers) * 100;
+                let proofsHtml = channelProofs.length === 0 ? `<p class="text-xs text-slate-400 text-center py-4 font-black">لا توجد طلبات معلقة</p>` : '';
+                
+                channelProofs.forEach(p => {
+                    proofsHtml += `
+                        <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-100 mt-3 shadow-sm">
+                            <div class="flex items-center gap-3">
+                                <img src="${p.image}" class="w-10 h-10 object-cover rounded-lg border border-slate-200 cursor-pointer" onclick="document.getElementById('viewer-img').src='${p.image}'; document.getElementById('image-viewer').classList.remove('hidden');">
+                                <div>
+                                    <span class="text-xs font-black text-slate-600 block">إثبات تنفيذ</span>
+                                    <span class="text-[10px] font-black text-slate-400">ID: ${p.followerId}</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="reviewProof('${p.id}', '${p.followerId}', ${p.reward}, '${ch.id}', 'approved')" class="bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366] hover:text-white w-8 h-8 rounded-lg text-sm transition-colors"><i class="fa-solid fa-check"></i></button>
+                                <button onclick="reviewProof('${p.id}', '${p.followerId}', ${p.reward}, '${ch.id}', 'rejected')" class="bg-rose-50 text-rose-600 hover:bg-rose-500 hover:text-white w-8 h-8 rounded-lg text-sm transition-colors"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                        </div>`;
+                });
+
+                container.innerHTML += `
+                    <div class="bg-slate-50 rounded-2xl p-5 border border-slate-100">
+                        <div class="flex justify-between items-center mb-3">
+                            <h4 class="font-black text-dark text-sm">${ch.name}</h4>
+                            <span class="text-[10px] font-black text-slate-500 bg-white px-2 py-1 rounded-md border border-slate-200">${ch.currentFollowers}/${ch.targetFollowers} تنفيذ</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-1.5 mb-4 overflow-hidden"><div class="bg-brand-500 h-1.5 rounded-full" style="width: ${progress}%"></div></div>
+                        <div class="border-t border-slate-200 pt-3">
+                            <h5 class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-2">طلبات المراجعة</h5>
+                            ${proofsHtml}
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function reviewProof(proofId, followerId, reward, channelId, decision) {
+            db.ref('proofs/' + proofId).update({ status: decision }).then(() => {
+                if (decision === 'approved') {
+                    db.ref('channels/' + channelId + '/currentFollowers').set(firebase.database.ServerValue.increment(1));
+                    // Points were already added when proof was submitted
+                    showToast('تم قبول الإثبات', 'success');
+                } else {
+                    // Deduct points because it was rejected
+                    db.ref('users/' + followerId + '/points').set(firebase.database.ServerValue.increment(-reward));
+                    showToast('تم رفض الإثبات وسحب النقاط من المستخدم', 'error');
+                }
+            });
+        }
+
+        function claimDaily() {
+            const lastClaim = localStorage.getItem('lastDailyClaim');
+            const now = Date.now();
+            if (lastClaim && now - parseInt(lastClaim) < 24 * 60 * 60 * 1000) {
+                showToast('لقد استلمت مكافأتك اليومية بالفعل', 'error');
+                return;
+            }
+            
+            db.ref('users/' + userId + '/points').set(firebase.database.ServerValue.increment(15)).then(() => {
+                localStorage.setItem('lastDailyClaim', now.toString());
+                showToast('مبروك! حصلت على 15 نقطة مكافأة يومية', 'success');
+                updateTimers();
+            });
+        }
+
+        function spinWheel() {
+            const lastSpin = localStorage.getItem('lastSpinTime');
+            const now = Date.now();
+            if (lastSpin && now - parseInt(lastSpin) < 24 * 60 * 60 * 1000) {
+                showToast('عجلة الحظ متاحة مرة واحدة كل 24 ساعة', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-spin');
+            btn.disabled = true;
+            
+            const rand = Math.random() * 100;
+            let prize = 1;
+            let deg = 0; 
+            
+            // Probabilities:
+            // 100 points: 0.1% (deg 270)
+            // 50 points: 0.9% (deg 330)
+            // 20 points: 4% (deg 150)
+            // 10 points: 15% (deg 30)
+            // 5 points: 30% (deg 90)
+            // 1 point: 50% (deg 210)
+            
+            if (rand < 0.1) { prize = 100; deg = 270; }
+            else if (rand < 1) { prize = 50; deg = 330; }
+            else if (rand < 5) { prize = 20; deg = 150; }
+            else if (rand < 20) { prize = 10; deg = 30; }
+            else if (rand < 50) { prize = 5; deg = 90; }
+            else { prize = 1; deg = 210; }
+
+            const extraSpins = 8 * 360; // Spin 8 times
+            const finalDeg = extraSpins + deg;
+
+            const wheel = document.getElementById('wheel');
+            wheel.style.transition = 'transform 4s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+            wheel.style.transform = `rotate(-${finalDeg}deg)`;
+
+            setTimeout(() => {
+                db.ref('users/' + userId + '/points').set(firebase.database.ServerValue.increment(prize));
+                showToast(`مبروك! ربحت ${prize} نقطة من عجلة الحظ`, 'success');
+                localStorage.setItem('lastSpinTime', now.toString());
+                updateTimers();
+                
+                // Reset wheel visually after a delay
+                setTimeout(() => {
+                    wheel.style.transition = 'none';
+                    wheel.style.transform = `rotate(-${deg}deg)`;
+                }, 1000);
+            }, 4000);
+        }
+
+        function redeemInviteCode() {
+            const input = document.getElementById('invite-code-input').value.trim();
+            if(!input) return;
+            
+            db.ref('inviteCodes/' + input).once('value').then(snap => {
+                const codeData = snap.val();
+                if(codeData && codeData.currentUses < codeData.maxUses) {
+                    if(codeData.usedBy && codeData.usedBy[userId]) {
+                        showToast('لقد استخدمت هذا الكود مسبقاً', 'error');
+                        return;
+                    }
+                    let updates = {};
+                    updates['inviteCodes/' + input + '/currentUses'] = codeData.currentUses + 1;
+                    updates['inviteCodes/' + input + '/usedBy/' + userId] = true;
+                    updates['users/' + userId + '/points'] = points + codeData.reward;
+                    
+                    db.ref().update(updates).then(() => {
+                        showToast(`تم تفعيل الكود! حصلت على ${codeData.reward} قلب`, 'success');
+                        document.getElementById('invite-code-input').value = '';
+                    });
+                } else {
+                    showToast('الكود غير صالح أو منتهي', 'error');
+                }
+            });
+        }
+
+        let toastTimer;
+        function showToast(msg, type = 'info') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            document.getElementById('toast-icon').className = type === 'success' ? 'fa-solid fa-circle-check text-brand-500 text-lg' : (type === 'error' ? 'fa-solid fa-circle-exclamation text-rose-500 text-lg' : 'fa-solid fa-circle-info text-blue-500 text-lg');
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        setTimeout(calculateCampaign, 100);
+        setInterval(updateTimers, 1000);
+        updateTimers();
+    </script>
+</body>
+</html>
